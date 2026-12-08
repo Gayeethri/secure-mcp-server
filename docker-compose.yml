@@ -1,0 +1,33 @@
+# Local stack: Keycloak (authorization server) + the MCP server (resource server).
+#   docker compose up --build
+#   then: python -m client.demo_agent   (sign in as alice / alice-password)
+services:
+  keycloak:
+    image: keycloak/keycloak:26.4
+    command: ["start-dev", "--import-realm"]
+    environment:
+      KC_BOOTSTRAP_ADMIN_USERNAME: admin
+      KC_BOOTSTRAP_ADMIN_PASSWORD: admin
+      # Tokens say iss=http://localhost:8080/... so they match what your browser sees.
+      KC_HOSTNAME: http://localhost:8080
+      KC_HOSTNAME_BACKCHANNEL_DYNAMIC: "true"
+      KC_HEALTH_ENABLED: "true"
+    ports: ["8080:8080"]
+    volumes:
+      - ./keycloak/realm-mcp-demo.json:/opt/keycloak/data/import/realm-mcp-demo.json:ro
+    healthcheck:
+      test: ["CMD-SHELL", "exec 3<>/dev/tcp/127.0.0.1/9000 && echo -e 'GET /health/ready HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n' >&3 && grep -q UP <&3"]
+      interval: 5s
+      retries: 30
+
+  mcp-server:
+    build: .
+    environment:
+      MCP_RESOURCE_URL: http://localhost:8000/mcp
+      AUTH_ISSUER: http://localhost:8080/realms/mcp-demo
+      # Inside the compose network Keycloak is reachable as "keycloak", not "localhost".
+      AUTH_JWKS_URL: http://keycloak:8080/realms/mcp-demo/protocol/openid-connect/certs
+    ports: ["8000:8000"]
+    depends_on:
+      keycloak:
+        condition: service_healthy
