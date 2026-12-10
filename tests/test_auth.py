@@ -131,4 +131,4 @@ def test_tools_list_needs_auth_but_no_specific_scope(client):
     r = rpc(client, "tools/list", token=make_token(scope=""))
     assert r.status_code == 200
     names = {t["name"] for t in r.json()["result"]["tools"]}
-    assert names == {"whoami", "list_notes", "add_note"}
+    assert names == {"whoami", "list_notes", "add_note", "export_notes", "search_docs"}

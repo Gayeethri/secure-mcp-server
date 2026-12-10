@@ -10,9 +10,13 @@ from __future__ import annotations
 from collections import defaultdict
 from contextvars import ContextVar
 
+import httpx
 from mcp.server.mcpserver import MCPServer
 
+from . import rag
 from .auth import Principal
+from .config import Settings
+from .token_exchange import TokenExchangeError, TokenExchanger
 
 # Set by the auth middleware for the duration of each request.
 current_principal: ContextVar[Principal | None] = ContextVar("current_principal", default=None)
@@ -22,6 +26,8 @@ TOOL_SCOPES: dict[str, set[str]] = {
     "whoami": set(),
     "list_notes": {"notes:read"},
     "add_note": {"notes:write"},
+    "export_notes": {"notes:read", "notes:export"},  # week 2
+    "search_docs": {"docs:read"},                     # week 3
 }
 
 
@@ -32,7 +38,15 @@ def _require_principal() -> Principal:
     return principal
 
 
-def build_mcp_server() -> MCPServer:
+def build_mcp_server(
+    settings: Settings | None = None,
+    exchanger: TokenExchanger | None = None,
+    http: httpx.Client | None = None,
+) -> MCPServer:
+    settings = settings or Settings()
+    exchanger = exchanger or TokenExchanger(settings)
+    http = http or httpx.Client(timeout=10)
+
     mcp = MCPServer(
         name="secure-mcp-server",
         instructions="A notes server protected by OAuth 2.1. Each user only sees their own notes.",
@@ -59,4 +73,39 @@ def build_mcp_server() -> MCPServer:
         notes[p.subject].append(text)
         return f"saved note #{len(notes[p.subject])}"
 
+    @mcp.tool()
+    def export_notes() -> str:
+        """Copy the caller's notes to the archive service, acting as the caller.
+
+        Week 2: uses OAuth Token Exchange (RFC 8693) to get a token that is valid
+        ONLY for the archive API and ONLY for archive:write. Requires notes:export.
+        """
+        p = _require_principal()
+        try:
+            archive_token = exchanger.exchange(
+                subject_token=p.raw_token, audience=settings.archive_audience, scope="archive:write"
+            )
+        except TokenExchangeError as e:
+            return f"export failed: {e}"
+        r = http.post(settings.archive_api_url, json={"notes": notes[p.subject]},
+                      headers={"Authorization": f"Bearer {archive_token}"})
+        if r.status_code != 200:
+            return f"export failed: archive API returned HTTP {r.status_code}"
+        body = r.json()
+        return (f"archived {body['archived']} note(s) for {body['on_behalf_of']} "
+                f"(requested by {body['requested_by']})")
+
+    @mcp.tool()
+    def search_docs(query: str) -> list[dict]:
+        """Search company documents. Only returns documents the caller is allowed to read. Requires docs:read.
+
+        Week 3: identity comes from the token, and permissions are applied BEFORE ranking.
+        """
+        p = _require_principal()
+        username = p.claims.get("preferred_username")
+        if not username:
+            return []  # no stable identity -> no documents (fail closed)
+        return rag.search(username, query)
+
     return mcp
+

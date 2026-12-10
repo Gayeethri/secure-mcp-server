@@ -3,6 +3,7 @@ WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
 COPY server ./server
+COPY archive_api ./archive_api
 RUN useradd --create-home app
 USER app
 EXPOSE 8000

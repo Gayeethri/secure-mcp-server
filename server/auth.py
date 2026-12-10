@@ -39,6 +39,9 @@ class Principal:
     client_id: str | None
     scopes: frozenset[str]
     claims: dict[str, Any] = field(repr=False, compare=False)
+    # The original bearer token. Only used as the subject_token in token exchange
+    # (week 2); never logged, never forwarded as-is to another API.
+    raw_token: str = field(default="", repr=False, compare=False)
 
     @property
     def display_name(self) -> str:
@@ -101,4 +104,5 @@ class TokenValidator:
             client_id=claims.get("azp") or claims.get("client_id") or claims.get("cid"),  # Keycloak / RFC 9068 / Okta
             scopes=parse_scopes(claims),
             claims=claims,
+            raw_token=token,
         )

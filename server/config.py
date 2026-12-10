@@ -24,12 +24,20 @@ class Settings:
     # Scopes a client needs for basic use. Advertised in the 401 challenge and
     # in `scopes_supported`. More scopes are requested later via step-up.
     base_scopes: tuple[str, ...] = ("notes:read",)
-    all_scopes: tuple[str, ...] = ("notes:read", "notes:write")
+    all_scopes: tuple[str, ...] = ("notes:read", "notes:write", "notes:export", "docs:read")
 
     # Allowed clock skew when checking exp / nbf / iat.
     leeway_seconds: int = 30
 
     allowed_algorithms: tuple[str, ...] = field(default=("RS256", "ES256"))
+
+    # --- Week 2: calling a downstream API on the user's behalf (RFC 8693) ---
+    # The MCP server is itself a confidential OAuth client of the authorization server.
+    token_endpoint: str = "http://localhost:8080/realms/mcp-demo/protocol/openid-connect/token"
+    client_id: str = "mcp-server"
+    client_secret: str = ""  # from env only; never commit a real one
+    archive_api_url: str = "http://localhost:9000/archive"
+    archive_audience: str = "archive-api"
 
     @classmethod
     def from_env(cls) -> Settings:
@@ -38,4 +46,9 @@ class Settings:
             resource_url=os.getenv("MCP_RESOURCE_URL", cls.resource_url).rstrip("/"),
             issuer=issuer,
             jwks_url=os.getenv("AUTH_JWKS_URL", f"{issuer}/protocol/openid-connect/certs"),
+            token_endpoint=os.getenv("AUTH_TOKEN_ENDPOINT", f"{issuer}/protocol/openid-connect/token"),
+            client_id=os.getenv("MCP_SERVER_CLIENT_ID", cls.client_id),
+            client_secret=os.getenv("MCP_SERVER_CLIENT_SECRET", ""),
+            archive_api_url=os.getenv("ARCHIVE_API_URL", cls.archive_api_url),
+            archive_audience=os.getenv("ARCHIVE_API_AUDIENCE", cls.archive_audience),
         )

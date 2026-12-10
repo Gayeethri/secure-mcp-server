@@ -27,7 +27,25 @@ services:
       AUTH_ISSUER: http://localhost:8080/realms/mcp-demo
       # Inside the compose network Keycloak is reachable as "keycloak", not "localhost".
       AUTH_JWKS_URL: http://keycloak:8080/realms/mcp-demo/protocol/openid-connect/certs
+      # Week 2: the MCP server is a confidential client so it can do token exchange.
+      AUTH_TOKEN_ENDPOINT: http://keycloak:8080/realms/mcp-demo/protocol/openid-connect/token
+      MCP_SERVER_CLIENT_ID: mcp-server
+      MCP_SERVER_CLIENT_SECRET: dev-only-mcp-server-secret   # demo realm only; use a secret store in production
+      ARCHIVE_API_URL: http://archive-api:9000/archive
     ports: ["8000:8000"]
+    depends_on:
+      keycloak:
+        condition: service_healthy
+
+  # Week 2: a separate downstream API with its own audience ("archive-api").
+  archive-api:
+    build: .
+    command: ["uvicorn", "archive_api.app:app", "--host", "0.0.0.0", "--port", "9000"]
+    environment:
+      AUTH_ISSUER: http://localhost:8080/realms/mcp-demo
+      AUTH_JWKS_URL: http://keycloak:8080/realms/mcp-demo/protocol/openid-connect/certs
+      ARCHIVE_API_AUDIENCE: archive-api
+    ports: ["9000:9000"]
     depends_on:
       keycloak:
         condition: service_healthy

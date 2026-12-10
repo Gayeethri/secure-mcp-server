@@ -3,38 +3,174 @@
   "enabled": true,
   "sslRequired": "none",
   "accessTokenLifespan": 300,
-  "defaultDefaultClientScopes": ["basic"],
+  "defaultDefaultClientScopes": [
+    "basic"
+  ],
   "clientScopes": [
     {
       "name": "basic",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "false" },
+      "attributes": {
+        "include.in.token.scope": "false"
+      },
       "protocolMappers": [
-        { "name": "sub", "protocol": "openid-connect", "protocolMapper": "oidc-sub-mapper",
-          "config": { "access.token.claim": "true", "introspection.token.claim": "true" } },
-        { "name": "username", "protocol": "openid-connect", "protocolMapper": "oidc-usermodel-property-mapper",
-          "config": { "user.attribute": "username", "claim.name": "preferred_username", "jsonType.label": "String",
-                      "access.token.claim": "true", "id.token.claim": "true" } }
+        {
+          "name": "sub",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-sub-mapper",
+          "config": {
+            "access.token.claim": "true",
+            "introspection.token.claim": "true"
+          }
+        },
+        {
+          "name": "username",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-usermodel-property-mapper",
+          "config": {
+            "user.attribute": "username",
+            "claim.name": "preferred_username",
+            "jsonType.label": "String",
+            "access.token.claim": "true",
+            "id.token.claim": "true"
+          }
+        }
       ]
     },
     {
       "name": "notes:read",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "true",
-                      "consent.screen.text": "Read your notes" },
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Read your notes"
+      },
       "protocolMappers": [
-        { "name": "mcp-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper",
-          "config": { "included.custom.audience": "http://localhost:8000/mcp", "access.token.claim": "true" } }
+        {
+          "name": "mcp-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "http://localhost:8000/mcp",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "mcp-server-client-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "mcp-server",
+            "access.token.claim": "true"
+          }
+        }
       ]
     },
     {
       "name": "notes:write",
       "protocol": "openid-connect",
-      "attributes": { "include.in.token.scope": "true", "display.on.consent.screen": "true",
-                      "consent.screen.text": "Add notes for you" },
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Add notes for you"
+      },
       "protocolMappers": [
-        { "name": "mcp-audience", "protocol": "openid-connect", "protocolMapper": "oidc-audience-mapper",
-          "config": { "included.custom.audience": "http://localhost:8000/mcp", "access.token.claim": "true" } }
+        {
+          "name": "mcp-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "http://localhost:8000/mcp",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "mcp-server-client-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "mcp-server",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "notes:export",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Export your notes to the archive"
+      },
+      "protocolMappers": [
+        {
+          "name": "mcp-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "http://localhost:8000/mcp",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "mcp-server-client-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "mcp-server",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "docs:read",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Search company documents you can access"
+      },
+      "protocolMappers": [
+        {
+          "name": "mcp-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.custom.audience": "http://localhost:8000/mcp",
+            "access.token.claim": "true"
+          }
+        },
+        {
+          "name": "mcp-server-client-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "mcp-server",
+            "access.token.claim": "true"
+          }
+        }
+      ]
+    },
+    {
+      "name": "archive:write",
+      "protocol": "openid-connect",
+      "attributes": {
+        "include.in.token.scope": "true",
+        "display.on.consent.screen": "true",
+        "consent.screen.text": "Write to the archive"
+      },
+      "protocolMappers": [
+        {
+          "name": "archive-audience",
+          "protocol": "openid-connect",
+          "protocolMapper": "oidc-audience-mapper",
+          "config": {
+            "included.client.audience": "archive-api",
+            "access.token.claim": "true"
+          }
+        }
       ]
     }
   ],
@@ -47,11 +183,53 @@
       "standardFlowEnabled": true,
       "directAccessGrantsEnabled": false,
       "implicitFlowEnabled": false,
-      "redirectUris": ["http://localhost:8765/callback"],
+      "redirectUris": [
+        "http://localhost:8765/callback"
+      ],
       "webOrigins": [],
-      "attributes": { "pkce.code.challenge.method": "S256" },
-      "defaultClientScopes": ["basic"],
-      "optionalClientScopes": ["notes:read", "notes:write"]
+      "attributes": {
+        "pkce.code.challenge.method": "S256"
+      },
+      "defaultClientScopes": [
+        "basic"
+      ],
+      "optionalClientScopes": [
+        "notes:read",
+        "notes:write",
+        "notes:export",
+        "docs:read"
+      ]
+    },
+    {
+      "clientId": "mcp-server",
+      "name": "MCP server (confidential, for token exchange)",
+      "enabled": true,
+      "publicClient": false,
+      "clientAuthenticatorType": "client-secret",
+      "secret": "dev-only-mcp-server-secret",
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "serviceAccountsEnabled": false,
+      "attributes": {
+        "standard.token.exchange.enabled": "true"
+      },
+      "defaultClientScopes": [
+        "basic"
+      ],
+      "optionalClientScopes": [
+        "archive:write"
+      ]
+    },
+    {
+      "clientId": "archive-api",
+      "name": "Archive API (resource server only)",
+      "enabled": true,
+      "publicClient": false,
+      "bearerOnly": true,
+      "standardFlowEnabled": false,
+      "directAccessGrantsEnabled": false,
+      "defaultClientScopes": [],
+      "optionalClientScopes": []
     }
   ],
   "users": [
@@ -62,7 +240,28 @@
       "emailVerified": true,
       "firstName": "Alice",
       "lastName": "Demo",
-      "credentials": [{ "type": "password", "value": "alice-password", "temporary": false }]
+      "credentials": [
+        {
+          "type": "password",
+          "value": "alice-password",
+          "temporary": false
+        }
+      ]
+    },
+    {
+      "username": "bob",
+      "enabled": true,
+      "email": "bob@example.com",
+      "emailVerified": true,
+      "firstName": "Bob",
+      "lastName": "Demo",
+      "credentials": [
+        {
+          "type": "password",
+          "value": "bob-password",
+          "temporary": false
+        }
+      ]
     }
   ]
 }
