@@ -10,7 +10,14 @@ AI agents are becoming the fastest-growing "users" of every API. Most MCP server
 - Every tool declares the **scope** it needs. Missing scope gives `403 insufficient_scope`, and the agent asks for more access (step-up) instead of starting with everything.
 - Each user only sees their own data.
 
-Part of a 4-week learning-in-public series on securing AI agents. Week 1 is this server; later weeks add token exchange (agents acting on behalf of users) and permission-aware RAG.
+Built as a 4-week learning-in-public series on securing AI agents:
+
+| Week | Topic | Read |
+|---|---|---|
+| 1 | An MCP server that agents must log in to (OAuth 2.1, discovery, audience, scopes, step-up) | [LEARN.md](LEARN.md) |
+| 2 | The server calls another API **on the user's behalf** (token exchange, RFC 8693) | [docs/week2-token-exchange.md](docs/week2-token-exchange.md) |
+| 3 | **Permission-aware RAG**: the agent only retrieves documents the user may see (ReBAC) | [docs/week3-permission-aware-rag.md](docs/week3-permission-aware-rag.md) |
+| 4 | Playbook: migrating hundreds of tenants to a new identity provider | [docs/week4-identity-migration-playbook.md](docs/week4-identity-migration-playbook.md) |
 
 ## The flow
 
@@ -45,28 +52,43 @@ You need Docker and Python 3.11+.
 
 ```bash
 git clone https://github.com/Gayeethri/secure-mcp-server && cd secure-mcp-server
-docker compose up --build -d          # Keycloak on :8080, MCP server on :8000
+docker compose up --build -d          # Keycloak :8080, MCP server :8000, archive API :9000
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements-dev.txt
-python -m client.demo_agent           # sign in as alice / alice-password
+python -m client.demo_agent           # sign in as alice / alice-password (engineering)
+                                      # run again as bob / bob-password (HR) to see week 3 differ
 ```
 
-Expected output:
+Expected output (as alice):
 
 ```
+== Week 1: log in, read, step up to write ==
 [1] 401 from server: no token, needs scope 'notes:read'
 [2] protected resource metadata says: authorization_servers=['http://localhost:8080/realms/mcp-demo']
 [3] authorization server metadata from http://localhost:8080/.well-known/oauth-authorization-server/realms/mcp-demo
 [4] opening browser to sign in (scopes: notes:read openid)
 [5] got an access token
-whoami     -> user=alice client=mcp-demo-agent scopes=notes:read openid
-list_notes -> []
+whoami      -> user=alice client=mcp-demo-agent scopes=notes:read openid
+list_notes  -> []
 [6] 403 from server: insufficient_scope, needs scope 'notes:write'
 [4] opening browser to sign in (scopes: notes:read notes:write openid)
 [5] got an access token
-add_note   -> saved note #1
-list_notes -> ['learned MCP auth today']
+add_note    -> saved note #1
+list_notes  -> ['learned MCP auth today']
+
+== Week 2: the server calls the archive API on your behalf (token exchange) ==
+[6] 403 from server: insufficient_scope, needs scope 'notes:export notes:read'
+...
+export      -> archived 1 note(s) for alice (requested by mcp-server)
+
+== Week 3: search only the documents you're allowed to see ==
+[6] 403 from server: insufficient_scope, needs scope 'docs:read'
+...
+  - Company holidays 2026                  <- alice asked about salary bands; HR docs never reach her
+  - Postmortem: tenant cutover to Okta
 ```
+
+As bob (HR), the same salary query returns "Salary bands 2026 (confidential)".
 
 Run the tests (no Docker needed; they mint their own tokens):
 
@@ -83,9 +105,12 @@ pytest
 | [`server/middleware.py`](server/middleware.py) | The resource-server gate: 401 challenges, per-tool scope checks (403), passes the caller's identity to tools. |
 | [`server/tools.py`](server/tools.py) | The MCP tools and the scope each one needs. Notes are stored per user. |
 | [`server/app.py`](server/app.py) | Wires the MCP Python SDK's streamable HTTP app behind the middleware. |
+| [`server/token_exchange.py`](server/token_exchange.py) | Week 2: RFC 8693 token exchange, with caching. |
+| [`archive_api/app.py`](archive_api/app.py) | Week 2: a separate downstream API with its own audience. |
+| [`server/rag.py`](server/rag.py) | Week 3: a small ReBAC engine + search that filters before ranking. |
 | [`client/demo_agent.py`](client/demo_agent.py) | A minimal agent that does the whole discovery + PKCE + step-up flow by hand. |
 | [`keycloak/realm-mcp-demo.json`](keycloak/realm-mcp-demo.json) | Local authorization server: client, scopes, audience mapper, demo user. |
-| [`tests/test_auth.py`](tests/test_auth.py) | Wrong audience, wrong issuer, expired, forged, missing scope, cross-user isolation. |
+| [`tests/`](tests/) | 26 tests: bad tokens, scopes, isolation, token exchange, no passthrough, RAG permissions. |
 
 ## Security checklist this server meets
 
@@ -96,6 +121,8 @@ pytest
 - [x] Tokens in the query string are refused
 - [x] Per-tool least-privilege scopes; unknown tools fail closed
 - [x] `403 insufficient_scope` with the exact scopes needed, for step-up
+- [x] Downstream calls use exchanged, audience-bound, down-scoped tokens; the user's token is never forwarded
+- [x] Retrieval filters by the caller's permissions before ranking; identity never comes from tool arguments
 - [x] Client: PKCE S256, `state`, `resource` parameter, RFC 9207 `iss` check, issuer check on discovered metadata
 
 ## Use Okta instead of Keycloak

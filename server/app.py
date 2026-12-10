@@ -7,20 +7,27 @@ from __future__ import annotations
 
 from urllib.parse import urlsplit
 
+import httpx
 from mcp.server.transport_security import TransportSecuritySettings
 
 from .auth import TokenValidator
 from .config import Settings
 from .middleware import OAuthResourceServerMiddleware
+from .token_exchange import TokenExchanger
 from .tools import build_mcp_server
 
 
-def create_app(settings: Settings | None = None, validator: TokenValidator | None = None):
+def create_app(
+    settings: Settings | None = None,
+    validator: TokenValidator | None = None,
+    exchanger: TokenExchanger | None = None,
+    http: httpx.Client | None = None,
+):
     settings = settings or Settings.from_env()
     validator = validator or TokenValidator(settings)
 
     host = urlsplit(settings.resource_url).netloc
-    mcp_app = build_mcp_server().streamable_http_app(
+    mcp_app = build_mcp_server(settings, exchanger, http).streamable_http_app(
         streamable_http_path="/mcp",
         stateless_http=True,  # no server-side sessions: every request carries its own token
         json_response=True,

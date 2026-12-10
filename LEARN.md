@@ -81,7 +81,16 @@ Why step-up instead of asking for everything at the start? Users approve small, 
 - Short token lifetimes + refresh tokens, and revocation for high-risk actions
 - Audit logging of `sub`, `client_id`, tool, and decision for every call
 - Rate limits per client and per user (agents are fast)
-- Weeks 2 and 3 of this series: token exchange to call downstream APIs on the user's behalf, and fine-grained authorization for RAG
+- Calling downstream APIs on the user's behalf: [Week 2](docs/week2-token-exchange.md)
+- Fine-grained authorization for RAG: [Week 3](docs/week3-permission-aware-rag.md)
+
+## Weeks 2 to 4
+
+Each has its own guide with diagrams and interview questions:
+
+- [Week 2: token exchange](docs/week2-token-exchange.md). Read `server/token_exchange.py`, then the `export_notes` tool, then `archive_api/app.py`.
+- [Week 3: permission-aware RAG](docs/week3-permission-aware-rag.md). Read `server/rag.py` top to bottom; it's short.
+- [Week 4: identity migration playbook](docs/week4-identity-migration-playbook.md). No code; practise telling it as a system design story.
 
 ## Exercises
 

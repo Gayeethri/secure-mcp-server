@@ -194,11 +194,21 @@ def main() -> None:
     args = ap.parse_args()
 
     agent = Agent(args.server)
-    print("whoami     ->", tool(agent, "whoami"))
-    print("list_notes ->", tool(agent, "list_notes"))
+    print("\n== Week 1: log in, read, step up to write ==")
+    print("whoami      ->", tool(agent, "whoami"))
+    print("list_notes  ->", tool(agent, "list_notes"))
     # Needs notes:write, which we don't have yet -> 403 -> step-up -> retry.
-    print("add_note   ->", tool(agent, "add_note", text="learned MCP auth today"))
-    print("list_notes ->", tool(agent, "list_notes"))
+    print("add_note    ->", tool(agent, "add_note", text="learned MCP auth today"))
+    print("list_notes  ->", tool(agent, "list_notes"))
+
+    print("\n== Week 2: the server calls the archive API on your behalf (token exchange) ==")
+    print("export      ->", tool(agent, "export_notes"))
+
+    print("\n== Week 3: search only the documents you're allowed to see ==")
+    for hit in tool(agent, "search_docs", query="salary band for software engineer II") or []:
+        print("  -", hit["title"])
+    for hit in tool(agent, "search_docs", query="okta cutover rollback") or []:
+        print("  -", hit["title"])
 
 
 if __name__ == "__main__":
