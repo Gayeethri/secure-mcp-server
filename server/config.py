@@ -34,6 +34,8 @@ class Settings:
     # --- Week 2: calling a downstream API on the user's behalf (RFC 8693) ---
     # The MCP server is itself a confidential OAuth client of the authorization server.
     token_endpoint: str = "http://localhost:8080/realms/mcp-demo/protocol/openid-connect/token"
+    # Asked "is this token still active?" right before a risky tool runs (RFC 7662).
+    introspection_endpoint: str = "http://localhost:8080/realms/mcp-demo/protocol/openid-connect/token/introspect"
     client_id: str = "mcp-server"
     client_secret: str = ""  # from env only; never commit a real one
     archive_api_url: str = "http://localhost:9000/archive"
@@ -42,11 +44,13 @@ class Settings:
     @classmethod
     def from_env(cls) -> Settings:
         issuer = os.getenv("AUTH_ISSUER", cls.issuer)
+        token_endpoint = os.getenv("AUTH_TOKEN_ENDPOINT", f"{issuer}/protocol/openid-connect/token")
         return cls(
             resource_url=os.getenv("MCP_RESOURCE_URL", cls.resource_url).rstrip("/"),
             issuer=issuer,
             jwks_url=os.getenv("AUTH_JWKS_URL", f"{issuer}/protocol/openid-connect/certs"),
-            token_endpoint=os.getenv("AUTH_TOKEN_ENDPOINT", f"{issuer}/protocol/openid-connect/token"),
+            token_endpoint=token_endpoint,
+            introspection_endpoint=os.getenv("AUTH_INTROSPECTION_ENDPOINT", f"{token_endpoint}/introspect"),
             client_id=os.getenv("MCP_SERVER_CLIENT_ID", cls.client_id),
             client_secret=os.getenv("MCP_SERVER_CLIENT_SECRET", ""),
             archive_api_url=os.getenv("ARCHIVE_API_URL", cls.archive_api_url),

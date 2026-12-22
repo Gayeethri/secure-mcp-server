@@ -56,11 +56,17 @@ class TokenExchanger:
         self.http = http or httpx.Client(timeout=10)
         self._cache: dict[str, _Cached] = {}
 
-    def exchange(self, subject_token: str, audience: str, scope: str) -> str:
-        """Return an access token for `audience`, acting as the subject_token's user."""
+    def exchange(self, subject_token: str, audience: str, scope: str, *, fresh: bool = False) -> str:
+        """Return an access token for `audience`, acting as the subject_token's user.
+
+        `fresh=True` drops any cached token first, so the authorization server
+        re-applies its policy. Risky tools use it; low-risk tools may ride the cache.
+        """
         # Cache per (user token, audience, scope) so repeated tool calls don't hammer the AS.
         # Keyed by a hash: never keep raw tokens as dict keys in memory dumps / logs.
         key = hashlib.sha256(f"{subject_token}|{audience}|{scope}".encode()).hexdigest()
+        if fresh:
+            self._cache.pop(key, None)
         cached = self._cache.get(key)
         if cached and cached.expires_at - 30 > time.time():
             return cached.token

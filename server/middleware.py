@@ -5,19 +5,26 @@ Request flow:
   GET /.well-known/oauth-protected-resource/mcp  -> serve RFC 9728 metadata (public)
   POST /mcp with no / bad token                  -> 401 + WWW-Authenticate (tells client where to log in)
   POST /mcp tools/call without the tool's scope  -> 403 insufficient_scope (step-up)
+  POST /mcp tools/call of a risky tool           -> ask the authorization server if the token is still
+                                                    active: 401 if revoked, 503 if it can't tell us
   POST /mcp with a good token                    -> pass through to the MCP server
 """
 
 from __future__ import annotations
 
+import asyncio
 import json
+import logging
 from collections.abc import Awaitable, Callable
 from typing import Any
 
 from .auth import AuthError, TokenValidator
 from .config import Settings
+from .freshness import FreshCheckUnavailable, RevocationChecker
 from .metadata import metadata_path, metadata_url, protected_resource_metadata
-from .tools import TOOL_SCOPES, current_principal
+from .tools import TOOL_SCOPES, current_principal, needs_fresh_check
+
+logger = logging.getLogger(__name__)
 
 ASGIApp = Callable[[dict, Callable[[], Awaitable[dict]], Callable[[dict], Awaitable[None]]], Awaitable[None]]
 
@@ -27,10 +34,12 @@ def _quote(value: str) -> str:
 
 
 class OAuthResourceServerMiddleware:
-    def __init__(self, app: ASGIApp, settings: Settings, validator: TokenValidator, mcp_path: str = "/mcp"):
+    def __init__(self, app: ASGIApp, settings: Settings, validator: TokenValidator,
+                 revocation: RevocationChecker, mcp_path: str = "/mcp"):
         self.app = app
         self.settings = settings
         self.validator = validator
+        self.revocation = revocation
         self.mcp_path = mcp_path.rstrip("/")
         self.prm_path = metadata_path(settings.resource_url)
         self.prm_url = metadata_url(settings.resource_url)
@@ -71,12 +80,29 @@ class OAuthResourceServerMiddleware:
 
         # --- 2. Authorize: per-tool scope check --------------------------------
         body = await self._read_body(receive)
-        required = self._required_scopes(body)
+        tools = self._called_tools(body)
+        required = self._required_scopes(tools)
         if not principal.has_scopes(required):
             await self._forbidden(send, required)
             return
 
-        # --- 3. Hand off to the MCP server with the caller's identity ----------
+        # --- 3. Risky tool? Check for revocation right before it runs -----------
+        if any(needs_fresh_check(name) for name in tools):
+            try:
+                # The HTTP client is synchronous, so keep it off the event loop.
+                await asyncio.to_thread(self.revocation.ensure_active, principal.raw_token)
+            except AuthError as e:
+                await self._unauthorized(send, e.error, e.description)
+                return
+            except FreshCheckUnavailable as e:
+                logger.warning("risky tool blocked, fresh token check unavailable: %s", e)
+                await self._json(send, 503, {
+                    "error": "temporarily_unavailable",
+                    "error_description": "Could not confirm the access token is still active; the tool was not run",
+                })
+                return
+
+        # --- 4. Hand off to the MCP server with the caller's identity ----------
         token_ctx = current_principal.set(principal)
         try:
             await self.app(scope, self._replay(body, receive), send)
@@ -85,19 +111,23 @@ class OAuthResourceServerMiddleware:
 
     # ------------------------------------------------------------------ helpers
 
-    def _required_scopes(self, body: bytes) -> set[str]:
-        """Find which scopes this JSON-RPC message needs (union for batches)."""
+    @staticmethod
+    def _called_tools(body: bytes) -> list[Any]:
+        """Names of the tools this JSON-RPC message calls (several for batches)."""
         try:
             msg: Any = json.loads(body or b"null")
         except ValueError:
-            return set()  # let the MCP server return its own parse error
+            return []  # let the MCP server return its own parse error
         messages = msg if isinstance(msg, list) else [msg]
+        return [(m.get("params") or {}).get("name")
+                for m in messages if isinstance(m, dict) and m.get("method") == "tools/call"]
+
+    def _required_scopes(self, tools: list[Any]) -> set[str]:
+        """Find which scopes these tool calls need (union for batches)."""
         required: set[str] = set()
-        for m in messages:
-            if isinstance(m, dict) and m.get("method") == "tools/call":
-                name = (m.get("params") or {}).get("name")
-                # Unknown tools need every scope: fail closed, not open.
-                required |= TOOL_SCOPES.get(name, set(self.settings.all_scopes))
+        for name in tools:
+            # Unknown tools need every scope: fail closed, not open.
+            required |= TOOL_SCOPES.get(name, set(self.settings.all_scopes))
         return required
 
     @staticmethod
