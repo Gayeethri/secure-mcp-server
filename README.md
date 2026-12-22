@@ -17,6 +17,7 @@ Built as a 3-week learning-in-public series on securing AI agents:
 | 1 | An MCP server that agents must log in to (OAuth 2.1, discovery, audience, scopes, step-up) | [LEARN.md](LEARN.md) |
 | 2 | The server calls another API **on the user's behalf** (token exchange, RFC 8693) | [docs/week2-token-exchange.md](docs/week2-token-exchange.md) |
 | 3 | **Permission-aware RAG**: the agent only retrieves documents the user may see (ReBAC) | [docs/week3-permission-aware-rag.md](docs/week3-permission-aware-rag.md) |
+| Follow-up | Cached tokens for low-risk tools, a **fresh revocation check** before risky ones (RFC 7662) | [docs/fresh-token-checks.md](docs/fresh-token-checks.md) |
 
 ## The flow
 
@@ -104,12 +105,13 @@ pytest
 | [`server/middleware.py`](server/middleware.py) | The resource-server gate: 401 challenges, per-tool scope checks (403), passes the caller's identity to tools. |
 | [`server/tools.py`](server/tools.py) | The MCP tools and the scope each one needs. Notes are stored per user. |
 | [`server/app.py`](server/app.py) | Wires the MCP Python SDK's streamable HTTP app behind the middleware. |
-| [`server/token_exchange.py`](server/token_exchange.py) | Week 2: RFC 8693 token exchange, with caching. |
+| [`server/token_exchange.py`](server/token_exchange.py) | Week 2: RFC 8693 token exchange, with caching that risky tools skip. |
+| [`server/freshness.py`](server/freshness.py) | Follow-up: asks the authorization server if a token is still active before a risky tool runs. |
 | [`archive_api/app.py`](archive_api/app.py) | Week 2: a separate downstream API with its own audience. |
 | [`server/rag.py`](server/rag.py) | Week 3: a small ReBAC engine + search that filters before ranking. |
 | [`client/demo_agent.py`](client/demo_agent.py) | A minimal agent that does the whole discovery + PKCE + step-up flow by hand. |
 | [`keycloak/realm-mcp-demo.json`](keycloak/realm-mcp-demo.json) | Local authorization server: client, scopes, audience mapper, demo user. |
-| [`tests/`](tests/) | 26 tests: bad tokens, scopes, isolation, token exchange, no passthrough, RAG permissions. |
+| [`tests/`](tests/) | 46 tests: bad tokens, scopes, isolation, token exchange, no passthrough, RAG permissions, revocation. |
 
 ## Security checklist this server meets
 
@@ -121,12 +123,13 @@ pytest
 - [x] Per-tool least-privilege scopes; unknown tools fail closed
 - [x] `403 insufficient_scope` with the exact scopes needed, for step-up
 - [x] Downstream calls use exchanged, audience-bound, down-scoped tokens; the user's token is never forwarded
+- [x] Risky tools re-check the token with the authorization server right before running; the server owns the risk list, and no answer means no run
 - [x] Retrieval filters by the caller's permissions before ranking; identity never comes from tool arguments
 - [x] Client: PKCE S256, `state`, `resource` parameter, RFC 9207 `iss` check, issuer check on discovered metadata
 
 ## Use Okta instead of Keycloak
 
-See [OKTA.md](OKTA.md). Same server code, three environment variables.
+See [OKTA.md](OKTA.md). Same server code, different environment variables.
 
 ## Learn more
 
