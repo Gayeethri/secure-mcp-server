@@ -14,7 +14,7 @@ from server.app import create_app
 from server.auth import TokenValidator
 from server.config import Settings
 from server.token_exchange import TOKEN_EXCHANGE_GRANT, TokenExchangeError, TokenExchanger
-from tests.helpers import ISSUER, TRUSTED_KEY
+from tests.helpers import ISSUER, TRUSTED_KEY, StillActive
 
 MCP_URL = "http://localhost:8000/mcp"
 SETTINGS = Settings(resource_url=MCP_URL, issuer=ISSUER, jwks_url="unused",
@@ -109,7 +109,7 @@ def test_export_notes_tool_uses_exchanged_token_not_user_token(mint):
 
     exchanger = TokenExchanger(SETTINGS, httpx.Client(transport=httpx.MockTransport(fake_as)))
     app = create_app(SETTINGS, TokenValidator(SETTINGS, key_resolver=KEY), exchanger,
-                     httpx.Client(transport=httpx.MockTransport(fake_archive)))
+                     httpx.Client(transport=httpx.MockTransport(fake_archive)), StillActive())
     headers = {"Accept": "application/json, text/event-stream", "MCP-Protocol-Version": "2025-11-25",
                "Authorization": f"Bearer {user_token}"}
 

@@ -52,7 +52,7 @@ Open `server/auth.py` → `TokenValidator.validate()`.
 
 The tests in `tests/test_auth.py::test_bad_tokens_get_401` try each attack and expect a 401.
 
-Note the server never calls the authorization server per request: it validates the JWT locally with cached keys. That is why this scales: 10x traffic does not mean 10x load on Okta.
+Note the server does not call the authorization server for low-risk tools: it validates the JWT locally with cached keys. That is why this scales: 10x reads does not mean 10x load on Okta. Risky tools are the exception: they get a [fresh revocation check](docs/fresh-token-checks.md) right before they run.
 
 > Q: Why is the audience check so important for MCP in particular? (Hint: one agent holds tokens for many servers.)
 
@@ -78,7 +78,7 @@ Why step-up instead of asking for everything at the start? Users approve small, 
 ## 6. What production would add
 
 - HTTPS everywhere (the spec requires it outside localhost)
-- Short token lifetimes + refresh tokens, and revocation for high-risk actions
+- Short token lifetimes + refresh tokens (revocation checks for risky tools are [already here](docs/fresh-token-checks.md))
 - Audit logging of `sub`, `client_id`, tool, and decision for every call
 - Rate limits per client and per user (agents are fast)
 - Calling downstream APIs on the user's behalf: [Week 2](docs/week2-token-exchange.md)

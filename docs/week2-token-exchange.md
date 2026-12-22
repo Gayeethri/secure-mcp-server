@@ -56,4 +56,4 @@ Auth0 (Okta) made the same pattern generally available as "On-Behalf-Of Token Ex
 1. Why can't the MCP server just forward the user's token downstream?
 2. How does the downstream API know both *who the user is* and *which service called it*?
 3. Where should the policy "service X may act for users towards API Y" live, and why there?
-4. What would you cache, for how long, and keyed by what? (See `TokenExchanger._cache`.)
+4. What would you cache, for how long, and keyed by what? (See `TokenExchanger._cache`, and [when to skip it](fresh-token-checks.md).)
