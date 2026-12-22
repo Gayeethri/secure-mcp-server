@@ -207,7 +207,7 @@ def main() -> None:
     print("\n== Week 3: search only the documents you're allowed to see ==")
     for hit in tool(agent, "search_docs", query="salary band for software engineer II") or []:
         print("  -", hit["title"])
-    for hit in tool(agent, "search_docs", query="okta cutover rollback") or []:
+    for hit in tool(agent, "search_docs", query="cache outage postmortem") or []:
         print("  -", hit["title"])
 
 

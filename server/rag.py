@@ -91,10 +91,10 @@ DOCUMENTS: dict[str, dict[str, str]] = {
         "text": "When p99 latency alerts fire, check the database connection pool, then recent deploys. "
                 "Roll back the last deploy if error rate is above 2 percent.",
     },
-    "doc:okta-migration-postmortem": {
-        "title": "Postmortem: tenant cutover to Okta",
-        "text": "One tenant's SSO broke at cutover because of a stale SAML certificate. Per-tenant routing let "
-                "us roll back that tenant in minutes while the others stayed on Okta.",
+    "doc:cache-outage-postmortem": {
+        "title": "Postmortem: notes API cache outage",
+        "text": "The notes API slowed down when every cache key expired at once and all reads hit the database. "
+                "Adding random jitter to expiry times spread out the refreshes and fixed it.",
     },
     "doc:salary-bands-2026": {
         "title": "Salary bands 2026 (confidential)",
@@ -121,12 +121,12 @@ RELATIONSHIPS = RelationshipStore([
     Tuple("folder:everyone", "viewer", "team:hr#member"),
     # docs -> folders
     Tuple("doc:oncall-runbook", "parent", "folder:runbooks"),
-    Tuple("doc:okta-migration-postmortem", "parent", "folder:runbooks"),
+    Tuple("doc:cache-outage-postmortem", "parent", "folder:runbooks"),
     Tuple("doc:salary-bands-2026", "parent", "folder:hr-confidential"),
     Tuple("doc:performance-review-guide", "parent", "folder:hr-confidential"),
     Tuple("doc:company-holidays", "parent", "folder:everyone"),
     # a single-doc share: bob was invited to read one engineering postmortem
-    Tuple("doc:okta-migration-postmortem", "viewer", "user:bob"),
+    Tuple("doc:cache-outage-postmortem", "viewer", "user:bob"),
 ])
 
 # ----------------------------------------------------------------------------- retrieval

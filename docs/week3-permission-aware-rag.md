@@ -21,7 +21,7 @@ flowchart LR
     eng -- viewer --> everyone[folder:everyone]
     hr -- viewer --> everyone
     runbooks -- parent of --> d1[doc:oncall-runbook]
-    runbooks -- parent of --> d2[doc:okta-migration-postmortem]
+    runbooks -- parent of --> d2[doc:cache-outage-postmortem]
     hrc -- parent of --> d3[doc:salary-bands-2026]
     everyone -- parent of --> d4[doc:company-holidays]
     bob -. shared directly .-> d2
@@ -38,7 +38,7 @@ sequenceDiagram
 
     Agent->>MCP: search_docs("salary bands"), Bearer token (user = alice)
     MCP->>Authz: list_objects(alice, viewer, doc:*)
-    Authz-->>MCP: {oncall-runbook, okta-migration-postmortem, company-holidays}
+    Authz-->>MCP: {oncall-runbook, cache-outage-postmortem, company-holidays}
     MCP->>Index: search "salary bands" WHERE id IN allowed
     Index-->>MCP: ranked results (only allowed docs)
     MCP-->>Agent: results; the LLM never sees the HR folder

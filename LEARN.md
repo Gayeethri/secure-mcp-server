@@ -10,7 +10,7 @@ Read this top to bottom with the code open beside it. Each section ends with a q
 | **Resource server** | `server/` (the MCP server) | Owns the tools and data. Only checks tokens; never sees passwords |
 | **Authorization server** | Keycloak (locally) or Okta | Signs users in, issues tokens |
 
-The whole point: the agent acts for a user **without ever holding the user's password**, and only with the permissions the user approved. Same idea as your Okta work, where the app trusts Okta instead of storing credentials.
+The whole point: the agent acts for a user **without ever holding the user's password**, and only with the permissions the user approved. Same idea as "Sign in with Google": the app trusts the identity provider instead of storing credentials.
 
 > Q: Why doesn't the MCP server just accept a username and password?
 
@@ -84,13 +84,12 @@ Why step-up instead of asking for everything at the start? Users approve small, 
 - Calling downstream APIs on the user's behalf: [Week 2](docs/week2-token-exchange.md)
 - Fine-grained authorization for RAG: [Week 3](docs/week3-permission-aware-rag.md)
 
-## Weeks 2 to 4
+## Weeks 2 and 3
 
 Each has its own guide with diagrams and interview questions:
 
 - [Week 2: token exchange](docs/week2-token-exchange.md). Read `server/token_exchange.py`, then the `export_notes` tool, then `archive_api/app.py`.
 - [Week 3: permission-aware RAG](docs/week3-permission-aware-rag.md). Read `server/rag.py` top to bottom; it's short.
-- [Week 4: identity migration playbook](docs/week4-identity-migration-playbook.md). No code; practise telling it as a system design story.
 
 ## Exercises
 

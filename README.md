@@ -10,14 +10,13 @@ AI agents are becoming the fastest-growing "users" of every API. Most MCP server
 - Every tool declares the **scope** it needs. Missing scope gives `403 insufficient_scope`, and the agent asks for more access (step-up) instead of starting with everything.
 - Each user only sees their own data.
 
-Built as a 4-week learning-in-public series on securing AI agents:
+Built as a 3-week learning-in-public series on securing AI agents:
 
 | Week | Topic | Read |
 |---|---|---|
 | 1 | An MCP server that agents must log in to (OAuth 2.1, discovery, audience, scopes, step-up) | [LEARN.md](LEARN.md) |
 | 2 | The server calls another API **on the user's behalf** (token exchange, RFC 8693) | [docs/week2-token-exchange.md](docs/week2-token-exchange.md) |
 | 3 | **Permission-aware RAG**: the agent only retrieves documents the user may see (ReBAC) | [docs/week3-permission-aware-rag.md](docs/week3-permission-aware-rag.md) |
-| 4 | Playbook: migrating hundreds of tenants to a new identity provider | [docs/week4-identity-migration-playbook.md](docs/week4-identity-migration-playbook.md) |
 | Follow-up | Cached tokens for low-risk tools, a **fresh revocation check** before risky ones (RFC 7662) | [docs/fresh-token-checks.md](docs/fresh-token-checks.md) |
 
 ## The flow
@@ -86,7 +85,7 @@ export      -> archived 1 note(s) for alice (requested by mcp-server)
 [6] 403 from server: insufficient_scope, needs scope 'docs:read'
 ...
   - Company holidays 2026                  <- alice asked about salary bands; HR docs never reach her
-  - Postmortem: tenant cutover to Okta
+  - Postmortem: notes API cache outage
 ```
 
 As bob (HR), the same salary query returns "Salary bands 2026 (confidential)".

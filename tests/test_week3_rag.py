@@ -23,7 +23,7 @@ def test_rebac_direct_inherited_and_shared_access():
     assert s.check("alice", "viewer", "doc:oncall-runbook")          # team -> folder -> doc
     assert not s.check("alice", "viewer", "doc:salary-bands-2026")   # HR folder
     assert s.check("bob", "viewer", "doc:salary-bands-2026")
-    assert s.check("bob", "viewer", "doc:okta-migration-postmortem")  # single-doc share
+    assert s.check("bob", "viewer", "doc:cache-outage-postmortem")  # single-doc share
     assert not s.check("bob", "viewer", "doc:oncall-runbook")
     assert not s.check("mallory", "viewer", "doc:company-holidays")  # unknown user: nothing
 
