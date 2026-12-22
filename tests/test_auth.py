@@ -12,6 +12,7 @@ from starlette.testclient import TestClient
 from server.app import create_app
 from server.auth import TokenValidator
 from server.config import Settings
+from tests.helpers import StillActive
 
 SETTINGS = Settings(
     resource_url="http://localhost:8000/mcp",
@@ -35,7 +36,7 @@ def make_token(*, scope="notes:read", aud=SETTINGS.resource_url, iss=SETTINGS.is
 @pytest.fixture
 def client():
     validator = TokenValidator(SETTINGS, key_resolver=lambda _token: TRUSTED_KEY.public_key())
-    with TestClient(create_app(SETTINGS, validator), base_url="http://localhost:8000") as c:
+    with TestClient(create_app(SETTINGS, validator, revocation=StillActive()), base_url="http://localhost:8000") as c:
         yield c
 
 

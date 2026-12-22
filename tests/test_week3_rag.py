@@ -8,7 +8,7 @@ from server import rag
 from server.app import create_app
 from server.auth import TokenValidator
 from server.config import Settings
-from tests.helpers import ISSUER, TRUSTED_KEY
+from tests.helpers import ISSUER, TRUSTED_KEY, StillActive
 
 MCP_URL = "http://localhost:8000/mcp"
 SETTINGS = Settings(resource_url=MCP_URL, issuer=ISSUER, jwks_url="unused")
@@ -45,7 +45,8 @@ def test_hidden_docs_do_not_affect_ranking_statistics():
 
 
 def test_search_tool_uses_identity_from_token_not_arguments(mint):
-    app = create_app(SETTINGS, TokenValidator(SETTINGS, key_resolver=lambda _t: TRUSTED_KEY.public_key()))
+    app = create_app(SETTINGS, TokenValidator(SETTINGS, key_resolver=lambda _t: TRUSTED_KEY.public_key()),
+                     revocation=StillActive())
     alice = mint(aud=MCP_URL, scope="docs:read", username="alice")
     headers = {"Accept": "application/json, text/event-stream", "Authorization": f"Bearer {alice}"}
     body = {"jsonrpc": "2.0", "id": 1, "method": "tools/call",

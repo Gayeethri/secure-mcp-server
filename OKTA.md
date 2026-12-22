@@ -13,6 +13,7 @@ The server code does not change. Only the authorization server does.
    - Grant type: Authorization Code (PKCE is required for native apps)
    - Sign-in redirect URI: `http://localhost:8765/callback`
    - Assign it to your test user. Note the **Client ID**.
+5. **Applications → Create App Integration → API Services** for the MCP server itself. Note its **Client ID** and **Client secret**. The server uses them to ask Okta whether a token is still active. Without them, risky tools return 503. (This step follows Okta's documented endpoint but has only been tested with Keycloak.)
 
 Your issuer is `https://<your-okta-domain>/oauth2/<authorization-server-id>`.
 
@@ -22,6 +23,10 @@ Your issuer is `https://<your-okta-domain>/oauth2/<authorization-server-id>`.
 export MCP_RESOURCE_URL=http://localhost:8000/mcp
 export AUTH_ISSUER=https://<your-okta-domain>/oauth2/<authorization-server-id>
 export AUTH_JWKS_URL=$AUTH_ISSUER/v1/keys
+# Needed by risky tools such as add_note (see docs/fresh-token-checks.md):
+export AUTH_INTROSPECTION_ENDPOINT=$AUTH_ISSUER/v1/introspect
+export MCP_SERVER_CLIENT_ID=<server-app-client-id>
+export MCP_SERVER_CLIENT_SECRET=<server-app-client-secret>
 uvicorn server.app:app --port 8000
 ```
 

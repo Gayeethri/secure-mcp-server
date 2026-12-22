@@ -9,6 +9,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from contextvars import ContextVar
+from enum import Enum
 
 import httpx
 from mcp.server.mcpserver import MCPServer
@@ -29,6 +30,26 @@ TOOL_SCOPES: dict[str, set[str]] = {
     "export_notes": {"notes:read", "notes:export"},  # week 2
     "search_docs": {"docs:read"},                     # week 3
 }
+
+
+class Risk(Enum):
+    LOW = "low"  # local token validation and cached exchanged tokens are fine
+    HIGH = "high"  # writes, spends, or touches sensitive data: re-check right before it runs
+
+
+# Decided here, by the server. Never read from the request, so the agent has no say in it.
+TOOL_RISK: dict[str, Risk] = {
+    "whoami": Risk.LOW,
+    "list_notes": Risk.LOW,
+    "add_note": Risk.HIGH,  # writes
+    "export_notes": Risk.HIGH,  # writes to another service
+    "search_docs": Risk.HIGH,  # only reads, but can return confidential HR documents
+}
+
+
+def needs_fresh_check(tool: object) -> bool:
+    """Tools missing from TOOL_RISK count as risky: fail closed, not open."""
+    return not isinstance(tool, str) or TOOL_RISK.get(tool, Risk.HIGH) is not Risk.LOW
 
 
 def _require_principal() -> Principal:
@@ -83,7 +104,8 @@ def build_mcp_server(
         p = _require_principal()
         try:
             archive_token = exchanger.exchange(
-                subject_token=p.raw_token, audience=settings.archive_audience, scope="archive:write"
+                subject_token=p.raw_token, audience=settings.archive_audience, scope="archive:write",
+                fresh=needs_fresh_check("export_notes"),
             )
         except TokenExchangeError as e:
             return f"export failed: {e}"
