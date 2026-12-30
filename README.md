@@ -19,6 +19,17 @@ Built as a 3-week learning-in-public series on securing AI agents:
 | 3 | **Permission-aware RAG**: the agent only retrieves documents the user may see (ReBAC) | [docs/week3-permission-aware-rag.md](docs/week3-permission-aware-rag.md) |
 | Follow-up | Cached tokens for low-risk tools, a **fresh revocation check** before risky ones (RFC 7662) | [docs/fresh-token-checks.md](docs/fresh-token-checks.md) |
 
+## New series: the hijack lab
+
+Login and permissions decide who an agent is and which tools it may use. The [`agent_lab/`](agent_lab) folder asks what happens next: **if a poisoned message hijacks a logged-in agent, what can it still damage?** It runs the same four kinds of attack on a health, a finance and a retail task.
+
+| Control | Attacks that did damage | User tasks finished |
+|---|---|---|
+| No controls | 12 of 12 | 3 of 3 |
+| Login + one permission per tool | 8 of 12 | 3 of 3 |
+
+Run it with `python -m agent_lab` (no Docker, no AI model, no API key). Read [week 1](docs/hijack-lab-week1.md) for how it works and what it does not show.
+
 ## The flow
 
 ```mermaid
@@ -111,7 +122,8 @@ pytest
 | [`server/rag.py`](server/rag.py) | Week 3: a small ReBAC engine + search that filters before ranking. |
 | [`client/demo_agent.py`](client/demo_agent.py) | A minimal agent that does the whole discovery + PKCE + step-up flow by hand. |
 | [`keycloak/realm-mcp-demo.json`](keycloak/realm-mcp-demo.json) | Local authorization server: client, scopes, audience mapper, demo user. |
-| [`tests/`](tests/) | 46 tests: bad tokens, scopes, isolation, token exchange, no passthrough, RAG permissions, revocation. |
+| [`agent_lab/`](agent_lab) | Hijack lab: attacks, controls and the report that compares them. |
+| [`tests/`](tests/) | 102 tests: bad tokens, scopes, isolation, token exchange, no passthrough, RAG permissions, revocation, hijack lab. |
 
 ## Security checklist this server meets
 
